@@ -1,53 +1,75 @@
-# AGENTS.md — moba-web
+# AGENTS.md — moba-web (root)
 
-Instructions for AI coding agents working on this repository.
+Master instructions for AI coding agents. Nested `AGENTS.md` files in each component folder override and extend this file for work in that area.
 
-## Project
+## Product
 
-- **Name:** moba-web
-- **Platform:** Cloudflare Worker + static assets
-- **Repo:** https://github.com/GGfied/moba-web
-- **Deploy:** Cloudflare Workers Builds — auto-deploy on push to `main`
+**moba-web** — browser-based **3D MOBA**, currently **1v1 vs AI**.
+
+- Top-down / elevated third-person arena combat
+- One player hero vs one AI hero
+- Core loop: move → position → basic attack → abilities → objective (kill opponent)
+- Ship playable slice first; towers, lanes, jungle, items come later
 
 ## Stack
 
-- TypeScript Worker entry: `src/index.ts`
-- Static site: `public/` (served via Workers Assets)
-- Config: `wrangler.toml`
-- Package manager: npm
+| Layer | Choice |
+|-------|--------|
+| Host | Cloudflare Worker + static assets |
+| Config | `wrangler.toml` (`name = "moba-web"`) |
+| 3D | Three.js (CDN or bundled later) |
+| Language | TypeScript where possible; plain JS OK in `public/` for zero-build MVP |
+| Deploy | Workers Builds — push to `main` → auto-deploy |
+
+## Repo map
+
+```
+/
+├── AGENTS.md                 ← you are here
+├── src/                      ← Worker (API, routing)
+│   └── AGENTS.md
+├── public/                   ← shipped static client
+│   ├── AGENTS.md
+│   ├── game/                 ← 3D scene, loop, input
+│   │   └── AGENTS.md
+│   ├── combat/               ← damage, skills, targeting
+│   │   └── AGENTS.md
+│   ├── ai/                   ← opponent brain
+│   │   └── AGENTS.md
+│   ├── heroes/               ← hero defs, stats, kits
+│   │   └── AGENTS.md
+│   └── ui/                   ← HUD, menus, HP bars
+│       └── AGENTS.md
+├── wrangler.toml
+└── package.json
+```
 
 ## Commands
 
 ```bash
 npm install
-npm run dev      # local Worker + assets (wrangler dev)
-npm run deploy   # manual deploy (wrangler deploy)
+npm run dev      # wrangler dev — local Worker + assets
+npm run deploy   # wrangler deploy
 ```
 
-## Architecture
+## Global rules
 
-- HTTP traffic hits the Worker first.
-- `/api/*` routes are handled in `src/index.ts`.
-- Everything else is served from `public/` via the `ASSETS` binding.
-- Prefer adding API routes in the Worker; keep UI static or enhance later (Vite/React/etc.).
+1. **1v1 vs AI only** until product expands — no 5v5, no matchmaking, no ranked.
+2. Prefer **deterministic game state** (tick-based or fixed dt) so AI and combat stay testable.
+3. **No secrets in git.** Use `.dev.vars` / dashboard vars.
+4. Keep Worker name `moba-web` in sync with Cloudflare project name.
+5. Small PRs: one component concern per change when possible.
+6. Before inventing systems (inventory, fog of war, replay), check if the 1v1 kill loop is fun.
 
-## Conventions
+## Definition of done (MVP)
 
-- TypeScript strict mode; no `any` unless justified.
-- Keep secrets in Cloudflare dashboard / `.dev.vars` locally — never commit secrets.
-- Prefer small, focused commits on feature branches; production is `main`.
-- Do not change `name` in `wrangler.toml` without updating the Cloudflare Worker project.
+- [ ] Arena loads in browser
+- [ ] Player moves and basic-attacks
+- [ ] AI pathfinds/chases and fights
+- [ ] Abilities (at least 1–2) with cooldowns
+- [ ] HP / death / win-lose screen
+- [ ] Runs on workers.dev after push to `main`
 
-## Cloudflare deploy (for humans / agents that guide setup)
+## When unsure
 
-1. Dashboard → Workers & Pages → Create → Import a repository.
-2. Connect GitHub → select `GGfied/moba-web`.
-3. Build command: leave empty (or `npm install` if deps must install).
-4. Deploy command: `npx wrangler deploy`.
-5. Production branch: `main`.
-6. Save and Deploy — later pushes to `main` auto-deploy.
-
-## Out of scope (for now)
-
-- Auth, databases, Durable Objects — add only when requested.
-- Framework SSR — start static + Worker API; upgrade deliberately.
+Read the nearest component `AGENTS.md`. Prefer simple, readable code over engine abstractions.
