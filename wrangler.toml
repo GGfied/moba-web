@@ -1,0 +1,11 @@
+name = "moba-web"
+main = "src/index.ts"
+compatibility_date = "2026-12-18"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+# Workers Builds (dashboard Git integration) uses:
+# - Build command: (leave empty for this static+worker setup, or npm install if you add a build step)
+# - Deploy command: npx wrangler deploy
