@@ -1,5 +1,3 @@
-/** Tiny event bus + canonical event names for cross-agent contracts. */
-
 export const Ev = {
   DAMAGE: 'damage',
   DEATH: 'death',

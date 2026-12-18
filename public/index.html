@@ -3,14 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>moba-web</title>
+    <title>moba-web — 1v1 vs AI</title>
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
-    <main>
-      <h1>moba-web</h1>
-      <p>Cloudflare Worker is live. Push to <code>main</code> auto-deploys.</p>
-      <p><a href="/api/health">/api/health</a></p>
-    </main>
+    <div id="ui-root"></div>
+    <canvas id="game"></canvas>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+        }
+      }
+    </script>
+    <script type="module" src="/main.js"></script>
   </body>
 </html>
