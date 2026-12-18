@@ -1,38 +1,44 @@
-# AGENTS.md — AI opponent (`public/ai/`)
+# AGENTS.md — AI (`public/ai/`)
 
-1v1 enemy brain. Not a full MOBA lane AI — a **duelist**.
+Owns **decisions only** for team `1`. Issues intents; does not move meshes directly if movement is applied in game — set fields the movement system understands.
 
-## Role
+## Owns
 
-- Choose actions: approach, kite, basic attack, cast ability, retreat low HP
-- Difficulty tiers later; start with **one solid medium** behavior
-- Read game state only through public getters (no private player hacks beyond what the player could see)
+| File | Purpose |
+|------|--------|
+| `brain.js` | state machine / scoring |
+| `index.js` | `createAI()` → `{ tick(dt, state, combat, bus) }` |
 
-## Suggested states
+## Public API
 
-| State | Behavior |
-|-------|----------|
-| Engage | Move into basic-attack range, attack |
-| Harass | Use long-range ability, keep distance |
-| Kite | Attack then move away if player is closer / stronger |
-| Retreat | HP below threshold → back off toward arena edge |
-| Commit | Both low HP → all-in |
+```js
+export function createAI(options = {}) {
+  return {
+    // reads state.entities; calls combat.tryBasic / tryAbility;
+    // sets intent on AI entity: { moveX, moveZ } or target position fields agreed in shared
+    tick(dt, state, combat, bus),
+  };
+}
+```
+
+Agree intent fields in `shared` (e.g. `entity.intent = { mx, mz }` or `targetX/targetZ`). Game `movement.js` consumes the same fields for player (from input) and AI (from brain).
+
+## Behavior (MVP medium)
+
+1. If enemy dead → idle.
+2. If own hp &lt; 25% → retreat (move away from enemy).
+3. If in basic range → `tryBasic`.
+4. If ability ready and in range → `tryAbility`.
+5. Else approach enemy.
+
+Think at ~5–10 Hz (accumulator), not every frame.
 
 ## Rules
 
-1. AI acts on the **same combat rules** as the player (cooldowns, range).
-2. Think at a fixed rate (e.g. 4–10 Hz), not every frame, to stay readable and cheap.
-3. No cheating HP regen or free damage.
-4. Avoid teleporting; use the same movement speed as the hero def.
-5. If stuck on geometry, simple repath or slide along bounds.
+1. No cheating stats.
+2. Import **shared + combat API only** — do not import `game/scene.js` or Three.js.
+3. Difficulty knobs as options passed into `createAI`.
 
-## Tuning knobs (expose constants)
+## Forbidden
 
-- Aggro range
-- Retreat HP %
-- Ability preference weights
-- Reaction delay (ms) for fairness
-
-## Out of scope
-
-Machine learning, replay imitation, last-hit / jungle logic.
+Editing combat formulas, hero numbers, HUD, Worker.

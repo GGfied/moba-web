@@ -1,45 +1,53 @@
-# AGENTS.md — Game / 3D (`public/game/`)
+# AGENTS.md — game / 3D (`public/game/`)
 
-Scene, camera, arena, entity movement, main loop.
+Owns the **scene, loop, movement, entity transforms**. Other systems tick through hooks you call.
 
-## Role
+## Owns
 
-- Three.js scene graph (arena mesh, hero meshes, lights)
-- Camera: elevated follow or fixed top-down tilted (MOBA-style)
-- Player input → movement target / velocity
-- Fixed or semi-fixed timestep for simulation; render can interpolate
-- Coordinate with `combat/` for attacks and `ai/` for opponent orders
+| File | Purpose |
+|------|--------|
+| `main-loop.js` | rAF / fixed dt, calls update + render |
+| `scene.js` | Three.js scene, lights, arena mesh, renderer, camera |
+| `entities.js` | spawn/get player & AI entities, positions |
+| `input.js` | WASD + mouse aim (or click-move — pick WASD+aim) |
+| `movement.js` | apply velocity, clamp to arena |
+| `index.js` | public init/start/stop used by `public/main.js` |
 
-## Conventions
+## Public API (other zones may rely on)
 
-- **Units:** 1 world unit ≈ 1 meter. Arena roughly 40–80 units across for 1v1.
-- **Y-up.** Heroes stand on XZ plane.
-- **Entity** = `{ id, team, heroId, position, rotation, hp, state }`.
-- Player team `0`, AI team `1`.
-- Movement: click-to-move **or** WASD; pick one for MVP and stick to it (WASD + mouse aim is fine).
-
-## Loop (suggested)
-
+```js
+// index.js
+export function initGame(canvas, { playerHeroId, aiHeroId, bus }): GameHandle
+// GameHandle:
+//   start(), stop(), isRunning()
+//   getState(): { entities: Entity[], time: number, winnerTeam: null | 0 | 1 }
+//   getEntity(id): Entity | null
 ```
-update(dt):
-  input.sample()
-  ai.think(dt)          // writes AI intent
-  movement.apply(dt)    // player + AI
-  combat.tick(dt)       // attacks, skills, projectiles
-  ui.sync()
-render():
-  camera.follow(player)
-  renderer.render(scene, camera)
+
+Implement `getState` so **ai** and **ui** never reach into Three.js objects.
+
+## Loop contract
+
+```text
+dt = clamp(rawDt, 0, 0.05)
+input.sample()
+// ai system.tick(dt, getState, issueOrders)  — called from main.js or here via injected deps
+movement.apply(dt)
+// combat.tick(dt, getState, bus)
+camera.follow(player)
+renderer.render
 ```
+
+Prefer **dependency injection**: `initGame` receives `{ combat, ai, bus }` or `main.js` wires tick order so game does not import `ai`/`combat` implementations if that blocks parallel work. Minimum: `main.js` owns tick order; `game` only exposes state + movement.
 
 ## Rules
 
-1. Do not hardcode damage numbers here — read from `heroes/` defs.
-2. Arena bounds: clamp or soft-wall; no falling out of world.
-3. Keep meshes simple (capsules/boxes) until art pipeline exists.
-4. Expose a small API to other components: `getPlayer()`, `getEnemy()`, `getEntities()`, `isPaused()`.
-5. Death → stop combat → show result via `ui/`.
+1. Placeholder meshes only (capsule/box + hero color from def).
+2. Arena: flat plane, bounds from `shared/constants.js`.
+3. Y-up; move on XZ.
+4. Do not apply damage or decide AI actions here.
+5. On death event from bus, freeze movement of dead entities.
 
-## Out of scope
+## Forbidden
 
-Navmesh baking tools, fog of war, destructible terrain.
+Editing ability damage, AI policy, DOM HUD, Worker code.

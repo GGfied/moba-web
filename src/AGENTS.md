@@ -1,6 +1,15 @@
-# AGENTS.md — `src/` (Worker)
+# AGENTS.md — Worker (`src/`)
 
-- Handle `/api/*` as JSON if needed (`/api/health` is enough).
-- Everything else: `env.ASSETS.fetch(request)`.
-- No game simulation here.
-- Keep `name = "moba-web"` in `wrangler.toml`.
+Parallel-safe: almost never conflicts with client agents.
+
+## Owns
+
+- `src/index.ts` — fetch handler
+- `wrangler.toml` — name `moba-web`, assets `./public`
+- `package.json` scripts
+
+## Rules
+
+1. `/api/*` JSON only; else `env.ASSETS.fetch`.
+2. No game simulation.
+3. Do not restructure `public/` to “help” client agents.

@@ -1,38 +1,52 @@
-# AGENTS.md — Heroes (`public/heroes/`)
+# AGENTS.md — heroes (`public/heroes/`)
 
-Hero definitions: stats, kits, identities. Data-first.
+**Data-only zone.** Safe to parallelize with game/ai/ui as long as `shared` types are stable.
 
-## Role
+## Owns
 
-- Authoritative **static data** for each playable hero
-- Map `heroId` → mesh/color placeholder, base stats, ability list
-- MVP: **2 heroes** (player picks one, AI the other — or mirror same hero)
+| File | Purpose |
+|------|--------|
+| `index.js` | `export function getHero(id)`, `export const HERO_IDS` |
+| `striker.js` | Fast skirmisher def |
+| `warden.js` | Durable bruiser def |
 
-## Schema (conceptual)
+## HeroDef contract
 
-```ts
-interface HeroDef {
-  id: string
-  name: string
-  baseHp: number
-  moveSpeed: number
-  basic: { damage: number; range: number; cooldownMs: number; windupMs: number }
-  abilities: AbilityDef[]
-  // visual: color or model key
-}
+```js
+// {
+//   id: 'striker' | 'warden',
+//   name: string,
+//   maxHp: number,
+//   moveSpeed: number,
+//   color: number, // hex for placeholder mesh
+//   basic: { damage, range, cooldownMs, windupMs },
+//   abilities: [{
+//     id: string,   // e.g. 'dash', 'shield'
+//     name: string,
+//     cooldownMs: number,
+//     range: number,
+//     // combat reads these; execution lives in combat/
+//     kind: 'dash' | 'damage' | 'shield' | 'slow',
+//     power: number,
+//     durationMs?: number,
+//   }],
+// }
 ```
+
+## MVP numbers (starting point — tune later)
+
+**striker:** maxHp 100, moveSpeed 8, basic 12 dmg / range 3 / cd 600ms  
+**warden:** maxHp 140, moveSpeed 6.5, basic 15 dmg / range 2.2 / cd 700ms
+
+Each has **exactly 2** abilities for MVP.
 
 ## Rules
 
-1. **Balance in data files**, not buried in combat conditionals.
-2. IDs are stable strings (`"striker"`, `"warden"`) — UI and saves depend on them.
-3. Do not import Three.js here; keep this layer data-only when possible.
-4. New hero = new def + ability implementations registered in `combat/`.
-5. Avoid copy-paste kits; shared ability helpers live in `combat/`.
+1. Export pure data + getters. No scene, no DOM, no AI.
+2. Do not balance by editing `combat/` — change numbers here.
+3. New hero = new file + register in `index.js`.
+4. Ability `kind` must be something `combat` already supports (or add kind in combat in a separate task).
 
-## MVP heroes (suggestion)
+## Forbidden
 
-| ID | Fantasy | Kit idea |
-|----|---------|----------|
-| `striker` | Fast skirmisher | Gap-close + burst |
-| `warden` | Durable bruiser | Shield / slow + melee |
+Editing `public/combat/**`, `public/game/**`, or Three.js usage.
