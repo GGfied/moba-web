@@ -1,75 +1,55 @@
-# AGENTS.md — moba-web (root)
+# AGENTS.md — moba-web
 
-Master instructions for AI coding agents. Nested `AGENTS.md` files in each component folder override and extend this file for work in that area.
+## What this is
 
-## Product
+Browser **3D MOBA 1v1 vs AI**. One player, one bot, one arena. Kill the other hero to win.
 
-**moba-web** — browser-based **3D MOBA**, currently **1v1 vs AI**.
-
-- Top-down / elevated third-person arena combat
-- One player hero vs one AI hero
-- Core loop: move → position → basic attack → abilities → objective (kill opponent)
-- Ship playable slice first; towers, lanes, jungle, items come later
+Not in scope: 5v5, towers, items shop, jungle, ranked, multiplayer netcode.
 
 ## Stack
 
-| Layer | Choice |
-|-------|--------|
-| Host | Cloudflare Worker + static assets |
-| Config | `wrangler.toml` (`name = "moba-web"`) |
-| 3D | Three.js (CDN or bundled later) |
-| Language | TypeScript where possible; plain JS OK in `public/` for zero-build MVP |
-| Deploy | Workers Builds — push to `main` → auto-deploy |
-
-## Repo map
-
-```
-/
-├── AGENTS.md                 ← you are here
-├── src/                      ← Worker (API, routing)
-│   └── AGENTS.md
-├── public/                   ← shipped static client
-│   ├── AGENTS.md
-│   ├── game/                 ← 3D scene, loop, input
-│   │   └── AGENTS.md
-│   ├── combat/               ← damage, skills, targeting
-│   │   └── AGENTS.md
-│   ├── ai/                   ← opponent brain
-│   │   └── AGENTS.md
-│   ├── heroes/               ← hero defs, stats, kits
-│   │   └── AGENTS.md
-│   └── ui/                   ← HUD, menus, HP bars
-│       └── AGENTS.md
-├── wrangler.toml
-└── package.json
-```
+- Cloudflare Worker serves `public/`
+- Three.js in the browser (CDN OK)
+- `wrangler.toml` name: `moba-web`
+- Deploy: push `main` → Workers Builds (`npx wrangler deploy`)
 
 ## Commands
 
 ```bash
 npm install
-npm run dev      # wrangler dev — local Worker + assets
-npm run deploy   # wrangler deploy
+npm run dev      # http://localhost:8787
+npm run deploy
 ```
 
-## Global rules
+## Layout (keep it small)
 
-1. **1v1 vs AI only** until product expands — no 5v5, no matchmaking, no ranked.
-2. Prefer **deterministic game state** (tick-based or fixed dt) so AI and combat stay testable.
-3. **No secrets in git.** Use `.dev.vars` / dashboard vars.
-4. Keep Worker name `moba-web` in sync with Cloudflare project name.
-5. Small PRs: one component concern per change when possible.
-6. Before inventing systems (inventory, fog of war, replay), check if the 1v1 kill loop is fun.
+```
+src/index.ts          Worker: /api/* + pass-through assets
+public/index.html     canvas + script tags
+public/game.js        scene, loop, input, movement, combat, AI (one file OK until it hurts)
+public/heroes.js      hero stats + abilities data
+public/ui.js          HP bars, skills, win/lose
+```
 
-## Definition of done (MVP)
+Split files only when a single file is hard to edit. Nested folders are optional, not required.
 
-- [ ] Arena loads in browser
-- [ ] Player moves and basic-attacks
-- [ ] AI pathfinds/chases and fights
-- [ ] Abilities (at least 1–2) with cooldowns
-- [ ] HP / death / win-lose screen
-- [ ] Runs on workers.dev after push to `main`
+## Build order
 
-## When unsure
+1. Arena + two capsules + camera
+2. WASD (or click-move) for player
+3. Basic attack on cooldown
+4. AI: move in range + basic attack
+5. HP + death + rematch UI
+6. One ability each (optional second)
 
-Read the nearest component `AGENTS.md`. Prefer simple, readable code over engine abstractions.
+## Rules for agents
+
+1. Prefer **one working path** over clean architecture.
+2. Numbers live in `heroes.js`, not scattered magic constants.
+3. AI uses the same attack/range rules as the player.
+4. No new frameworks, no bundler, unless the human asks.
+5. Don’t add systems not on the build order list.
+
+## Done when
+
+Player can move, fight, kill or be killed by AI, and rematch — on workers.dev after a push.
